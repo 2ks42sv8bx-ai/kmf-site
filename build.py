@@ -315,7 +315,7 @@ w('</section>\n')
 w('<section class="end method" aria-labelledby="werkwijze">\n<h2 id="werkwijze">werkwijze</h2>\n<dl>\n')
 for k, v in METHOD:
     w(f'<dt>{esc(k)}</dt><dd>{esc(v)}</dd>\n')
-w('</dl>\n</section>\n</main>\n<footer class="wrap">kleuren: sanzo wada, combinaties 333 en 295</footer>\n')
+w('</dl>\n</section>\n</main>\n')
 w(f'<script>{JS}</script>\n</body>\n</html>\n')
 
 page = "".join(out)
