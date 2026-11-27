@@ -1,25 +1,790 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>vandenHove</title>
-<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<script>
-try { if (localStorage.getItem('vandenhove-token')) document.documentElement.classList.add('connected'); } catch {}
-history.scrollRestoration = 'manual';
-</script>
-<link rel="stylesheet" href="styles.css?v=20261101u">
+<meta name="theme-color" content="#1b1b38">
+<title>studieplanning</title>
+<style>
+:root {
+  /* Sanzo Wada, A Dictionary of Color Combinations:
+     no. 333 lemon yellow, burnt sienna, blue, cobalt green; no. 295 cream yellow, dull violet black */
+  --paper: #f4f0e8;
+  --ink: #1b1b38;
+  --blue: #0f5ed6;
+  --sienna: #b12d0a;
+  --lemon: #f2d40a;
+  --green: #79c097;
+  --cream: #f6a93b;
+  --ink-2: color-mix(in srgb, var(--ink) 60%, var(--paper));
+  --hair: color-mix(in srgb, var(--ink) 14%, var(--paper));
+  --display: Futura, "Futura PT", Jost, "Century Gothic", "Avenir Next", system-ui, sans-serif;
+  --text: "Avenir Next", Avenir, "Helvetica Neue", system-ui, sans-serif;
+  --m: clamp(20px, 6vw, 96px);
+  --spine: 10rem;
+  --time: 4.5rem;
+  --gap: 24px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/24px var(--text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, p, ol, dl, dd { margin: 0; padding: 0; }
+ol { list-style: none; }
+.wrap { padding-inline: var(--m); max-width: 76rem; }
+
+/* each course keeps one colour */
+.META { --c: var(--blue); --on: var(--paper); }
+.HK { --c: var(--sienna); --on: var(--paper); }
+.SPL { --c: var(--lemon); --on: var(--ink); }
+.ETH { --c: var(--green); --on: var(--ink); }
+.GMW { --c: var(--cream); --on: var(--ink); }
+.ANT, .LOG { --c: var(--ink); --on: var(--paper); }
+.ALG { --c: var(--hair); }
+
+/* today, on a field of dull violet black */
+.band {
+  --ink-2: color-mix(in srgb, var(--paper) 58%, var(--ink));
+  --hair: color-mix(in srgb, var(--paper) 16%, var(--ink));
+  background: var(--ink); color: var(--paper); padding-block: 28px 72px;
+}
+.band .ANT, .band .LOG { --c: var(--paper); --on: var(--ink); }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding-bottom: 20px; margin-bottom: 56px; border-bottom: 1px solid var(--hair); font: 500 13px/20px var(--display); letter-spacing: 0.04em; }
+.head h1 { font: 700 13px/20px var(--display); letter-spacing: 0.06em; }
+.head .meta { display: flex; gap: 24px; color: var(--ink-2); }
+.head button { text-align: left; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--paper); text-decoration: underline; text-decoration-color: var(--ink-2); text-underline-offset: 4px; cursor: pointer; }
+.head button[hidden] { display: none; }
+.soon { display: grid; grid-template-columns: var(--spine) minmax(0, 1fr); column-gap: var(--gap); margin: -24px 0 56px; }
+.soon[hidden] { display: none; }
+.soon h2, .date .lab { font: 700 12px/20px var(--display); letter-spacing: 0.1em; color: var(--cream); }
+.soon ol { display: grid; gap: 4px; }
+.soon li { display: flex; align-items: flex-start; gap: 12px; font: 500 14px/20px var(--display); letter-spacing: 0.02em; }
+.soon li::before { content: ""; flex: none; width: 5px; height: 16px; margin-top: 2px; background: var(--c); }
+.band .day { padding: 0; border: 0; }
+.band .date b { font-size: 80px; line-height: 0.82; letter-spacing: -0.03em; }
+.band .date .dn { margin-top: 12px; }
+.band .l { font-size: 17px; line-height: 26px; }
+.band .row + .row { margin-top: 24px; }
+.row.now .t .s { color: var(--cream); }
+.row.now .t .s::after { content: " nu"; font: 700 11px/1 var(--display); letter-spacing: 0.1em; }
+
+/* days */
+main { padding-block: 0 96px; }
+.day, .xday { display: grid; grid-template-columns: var(--spine) minmax(0, 1fr); column-gap: var(--gap); padding: 32px 0; border-top: 1px solid var(--hair); }
+.day.wk { border-top: 3px solid var(--ink); }
+main .day.first { border-top: 0; }
+.day[hidden] { display: none; }
+.date { align-self: start; display: grid; justify-items: start; }
+.date span:empty { display: none; }
+.date .lab { margin-bottom: 10px; }
+.date .wk { margin-bottom: 8px; font: 500 12px/16px var(--display); letter-spacing: 0.06em; color: var(--ink-2); }
+.date b { font: 700 36px/1 var(--display); letter-spacing: -0.02em; }
+.date .dn { margin-top: 8px; font: 500 13px/18px var(--display); letter-spacing: 0.04em; }
+.date .sum { font: 400 12px/18px var(--text); color: var(--ink-2); }
+main .day.exam .date { margin: -12px 0 0 -12px; padding: 12px 14px 14px 12px; background: var(--c); color: var(--on); }
+main .day.exam .date .wk, main .day.exam .date .sum { color: inherit; opacity: 0.75; }
+
+/* one block: time, a bar in the course colour, what and how */
+.row { display: grid; grid-template-columns: var(--time) minmax(0, 40rem); column-gap: var(--gap); }
+.row + .row { margin-top: 20px; }
+.t { font-variant-numeric: tabular-nums; }
+.t .s { display: block; font: 500 16px/24px var(--text); white-space: nowrap; }
+.t .e { display: block; font: 400 13px/20px var(--text); color: var(--ink-2); }
+.c { padding-left: 16px; border-left: 5px solid var(--c, transparent); }
+.k { padding-top: 3px; font: 500 12px/16px var(--display); letter-spacing: 0.06em; color: var(--ink-2); }
+.l { margin-top: 3px; font: 500 16px/24px var(--text); text-wrap: pretty; }
+.w { margin-top: 3px; font: 400 14px/21px var(--text); color: var(--ink-2); text-wrap: pretty; }
+.row.x .l { font-weight: 700; }
+.row.free .l { font-style: italic; font-weight: 400; color: var(--ink-2); }
+
+/* exams and method close the page */
+.end { margin-top: 48px; border-top: 3px solid var(--ink); }
+.end > h2 { padding-top: 16px; font: 700 13px/20px var(--display); letter-spacing: 0.06em; }
+.xday:first-of-type { border-top: 0; }
+.xday.past { opacity: 0.4; }
+.method { display: grid; grid-template-columns: var(--spine) minmax(0, 1fr); column-gap: var(--gap); }
+.method dl { display: grid; grid-template-columns: 8.5rem minmax(0, 36rem); gap: 14px var(--gap); padding-top: 16px; }
+.method dt { font: 500 13px/21px var(--display); letter-spacing: 0.04em; }
+.method dd { font: 400 14px/21px var(--text); color: var(--ink-2); }
+footer { padding-bottom: 56px; font: 500 12px/16px var(--display); letter-spacing: 0.06em; color: var(--ink-2); }
+
+@media (max-width: 899px) {
+  .band { padding-block: 20px 48px; }
+  .head { flex-direction: column; gap: 2px; margin-bottom: 40px; }
+  .head .meta { flex-direction: column-reverse; align-items: flex-start; gap: 2px; }
+  .soon, .day, .xday, .method { grid-template-columns: minmax(0, 1fr); }
+  .soon { margin: -16px 0 40px; }
+  .soon h2 { margin-bottom: 8px; }
+  .date { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; margin-bottom: 16px; }
+  .date .lab, .date .wk { width: 100%; margin-bottom: 6px; }
+  .date b { font-size: 28px; }
+  .date .dn { margin: 0; }
+  .date .sum { margin-left: auto; }
+  .band .date b { font-size: 56px; }
+  .band .date .dn { margin: 0; }
+  main .day.exam .date { margin: -10px -12px 16px; padding: 10px 12px; }
+  .row { grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: 12px; }
+  .c { padding-left: 12px; border-left-width: 4px; }
+  .method dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .method dt { margin-top: 14px; }
+}
+@media print {
+  .band { background: none; color: var(--ink); }
+  .day[hidden] { display: grid; }
+}
+</style>
 </head>
 <body>
-<main class="hero" id="view">
-  <h1><span>Sync</span> <span>your notes</span><br class="wide"><span>between</span><br class="wide"><span>KOReader</span><br class="wide"><span>and Obsidian.</span></h1>
-  <div class="meta">
-    <p><a class="install-link" href="install/">Install</a></p>
-    <a class="already-link" href="install/#login">Already installed?</a>
-  </div>
+<header class="band">
+<div class="wrap">
+<div class="head"><h1>studieplanning</h1><p class="meta"><button type="button" id="voorbij" hidden>eerdere dagen</button><span>27 november 2026 tot 27 januari 2027</span></p></div>
+<section class="soon" id="binnenkort" aria-labelledby="bk" hidden><h2 id="bk">binnenkort</h2><ol></ol></section>
+<div id="vandaag"></div>
+</div>
+</header>
+<main class="wrap">
+<section class="day wk" id="d-2026-11-27" data-d="2026-11-27" aria-label="vrijdag 27 november">
+<h2 class="date"><span class="lab"></span><span class="wk">week 48</span><b>27</b><span class="dn">vrijdag november</span><span class="sum">2 blokken · 1u50</span></h2>
+<ol>
+<li class="row META" data-t="20:00–21:30"><p class="t"><span class="s">20:00</span><span class="e">21:30</span></p><div class="c"><p class="k">meta</p><p class="l">Wat is metafysica? (sam. p. 3–8) + Plato: inleiding, historische schets, De Staat (sam. p. 9–16)</p><p class="w">Verwerken. Eerst 2&#x27; per Plato-vraag zelf proberen; daarna kerntabel 5 auteurs (perspectief → operatie → deugd) uit notities les 1</p></div></li>
+<li class="row META" data-t="21:40–22:00"><p class="t"><span class="s">21:40</span><span class="e">22:00</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk (open vraag)</p><p class="w">Brainstorm: 5–10 kandidaten noteren (niet: Dalí, Duchamp, The Matrix, The Truman Show, Memento). Laten rijpen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-11-28" data-d="2026-11-28" aria-label="zaterdag 28 november">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>28</b><span class="dn">zaterdag november</span><span class="sum">2 blokken · 3u</span></h2>
+<ol>
+<li class="row META" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">meta</p><p class="l">Plato: zon, lijnstuk, grot (sam. p. 16–20) + primaire tekst De Staat</p><p class="w">Verwerken → argumentkaart Plato; vragenlijst Plato (3) luidop, 3&#x27; per vraag</p></div></li>
+<li class="row META" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">meta</p><p class="l">Aristoteles: inleiding, Boek 1 H1–3 (sam. p. 21–31) + notities les 3–4</p><p class="w">Verwerken → argumentkaart (4 oorzaken, wijsheid); vragen 1–3 eerst zelf proberen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-11-29" data-d="2026-11-29" aria-label="zondag 29 november">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>29</b><span class="dn">zondag november</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Aristoteles: Boek 3 (aporia), Boek 4 (niet-contradictie), Boek 12 (onbewogen beweger), conclusie (sam. p. 32–44)</p><p class="w">Verwerken → argumentkaart afwerken; vragen 4–8 eerst zelf proberen</p></div></li>
+<li class="row GMW" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant, Fundering: Voorwoord + H1</p><p class="w">Verwerken → tekstkaart</p></div></li>
+<li class="row GMW" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant, Fundering H3 (voorbereiding les ma 30/11)</p><p class="w">Verwerken → tekstkaart + 3 vragen voor de les</p></div></li>
+<li class="row HK" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I H1–3: notie bron, bron vs. historisch werk, bronnentypes (p. 21–47) + ppt</p><p class="w">Verwerken (+ 2 MC-vragen): ppt = kapstok → schema (geen samenvatting); namen uit index + definities → Anki</p></div></li>
+<li class="row HK" data-t="16:45–18:15"><p class="t"><span class="s">16:45</span><span class="e">18:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I H4: communicatie- en informatietechnologie (p. 48–63) + casus &#x27;Twee 11 septembers&#x27; (ppt les 2)</p><p class="w">Verwerken (+ 2 MC-vragen); casusfiche starten</p></div></li>
+</ol>
+</section>
+<section class="day wk" id="d-2026-11-30" data-d="2026-11-30" aria-label="maandag 30 november">
+<h2 class="date"><span class="lab"></span><span class="wk">week 49</span><b>30</b><span class="dn">maandag november</span><span class="sum">3 blokken · 4u</span></h2>
+<ol>
+<li class="row META" data-t="08:45–10:15"><p class="t"><span class="s">08:45</span><span class="e">10:15</span></p><div class="c"><p class="k">meta</p><p class="l">Plato + Aristoteles</p><p class="w">Ophalen 1: argumentkaarten uit het hoofd → check; vragenlijst Aristoteles (8) luidop, zwakke punten noteren</p></div></li>
+<li class="row ANT" data-t="10:30–12:00"><p class="t"><span class="s">10:30</span><span class="e">12:00</span></p><div class="c"><p class="k">ant</p><p class="l">Kenny H9 God (p. 289–316) (voorbereiding les wo 2/12)</p><p class="w">Verwerken: per denker 2–3 kernideeën; termen → Anki</p></div></li>
+<li class="row GMW" data-t="19:30–20:30"><p class="t"><span class="s">19:30</span><span class="e">20:30</span></p><div class="c"><p class="k">gmw</p><p class="l">Les 10 (Kant H3)</p><p class="w">Lesnotities uitwerken en aan tekstkaart H3 koppelen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-01" data-d="2026-12-01" aria-label="dinsdag 1 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>1</b><span class="dn">dinsdag december</span><span class="sum">3 blokken · 4u</span></h2>
+<ol>
+<li class="row META" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">meta</p><p class="l">Descartes: inleiding, achtergrond, Meditatie 1–2 (sam. p. 45–55) + Meditaties 1–2</p><p class="w">Verwerken → argumentkaart; notities les vandaag erbij</p></div></li>
+<li class="row HK" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I H5: stockeren en produceren van informatie (p. 64–82)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; namen → Anki</p></div></li>
+<li class="row ANT" data-t="20:00–21:00"><p class="t"><span class="s">20:00</span><span class="e">21:00</span></p><div class="c"><p class="k">ant</p><p class="l">Porphyrius, Vita Pythagorae (reader) (voorbereiding wo 2/12)</p><p class="w">Lezen; 5 kernpunten; link met Pythagoras in Kenny H1</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-02" data-d="2026-12-02" aria-label="woensdag 2 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>2</b><span class="dn">woensdag december</span><span class="sum">2 blokken · 3u</span></h2>
+<ol>
+<li class="row GMW" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant, Fundering H2 (eerste helft)</p><p class="w">Verwerken → tekstkaart</p></div></li>
+<li class="row HK" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel II H1–2: vormen van vervalsing, ontmaskeren van de falsaris (p. 83–92) + ppt les 3</p><p class="w">Ophalen 10&#x27; (Deel I H4–5) → Verwerken (+ 2 MC-vragen); replica/kopie/pastiche/vervalsing → Anki</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-03" data-d="2026-12-03" aria-label="donderdag 3 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>3</b><span class="dn">donderdag december</span><span class="sum">3 blokken · 4u</span></h2>
+<ol>
+<li class="row META" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">meta</p><p class="l">Descartes: Meditatie 3–4: idee van God, oordeel (intellect + wil), vergissing, cartesiaanse cirkel (sam. p. 56–62) + Meditaties 3–4</p><p class="w">Verwerken → argumentkaart</p></div></li>
+<li class="row ANT" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">ant</p><p class="l">Les 2/12 (christelijke filosofie, neoplatonisme) + Kenny H2: neoplatonisme</p><p class="w">Lesnotities uitwerken + koppelen aan H9; matrix starten (filosoof × kennis · zijn · ziel · ethiek · god)</p></div></li>
+<li class="row SPL" data-t="20:00–21:00"><p class="t"><span class="s">20:00</span><span class="e">21:00</span></p><div class="c"><p class="k">spl</p><p class="l">Voorwoord + Inleiding (p. 8–27)</p><p class="w">Verwerken: syllabus als werkboek (essentie in de kantlijn); ideologie, emancipatie, doctrine, probleemruimte → Anki; inhoudstafel = kapstok</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-04" data-d="2026-12-04" aria-label="vrijdag 4 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>4</b><span class="dn">vrijdag december</span><span class="sum">3 blokken · 4u15</span></h2>
+<ol>
+<li class="row HK" data-t="08:15–09:45"><p class="t"><span class="s">08:15</span><span class="e">09:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel II H3 (1): paleografie, diplomatiek, archeologie (p. 93–104)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; vaktermen → Anki</p></div></li>
+<li class="row ETH" data-t="09:55–11:10"><p class="t"><span class="s">09:55</span><span class="e">11:10</span></p><div class="c"><p class="k">eth</p><p class="l">H1 Wat is moraliteit? (boek + sam. p. 1–2) + notities les</p><p class="w">Verwerken: per argument premissen → conclusie; &#x27;minimum conception&#x27; in eigen woorden</p></div></li>
+<li class="row GMW" data-t="16:30–18:00"><p class="t"><span class="s">16:30</span><span class="e">18:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant, Fundering H2 (tweede helft: formules CI, rijk der doelen, autonomie)</p><p class="w">Verwerken → tekstkaart H2 afwerken</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-05" data-d="2026-12-05" aria-label="zaterdag 5 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>5</b><span class="dn">zaterdag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">meta</p><p class="l">Descartes: Meditatie 5–6, dubbele ontologie, generositeit (sam. p. 63–70) + Meditaties 5–6</p><p class="w">Verwerken → argumentkaart Descartes afwerken</p></div></li>
+<li class="row HK" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel II H3 (2): datering, statistiek, kwantitatieve geschiedschrijving, andere hulpwetenschappen (p. 104–116)</p><p class="w">Ophalen 10&#x27; (Deel II H1–2) → Verwerken (+ 2 MC-vragen)</p></div></li>
+<li class="row GMW" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">gmw</p><p class="l">Wollstonecraft, A Vindication (voorbereiding intercartel ma 7/12)</p><p class="w">Lezen zo ver je geraakt; kernstellingen + kritiek op Rousseau noteren</p></div></li>
+<li class="row ANT" data-t="15:30–17:00"><p class="t"><span class="s">15:30</span><span class="e">17:00</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 1–2: Ionische natuurfilosofie + Heraclitus&#x27; fragmenten + Kenny H1 (Milesiërs, Heraclitus)</p><p class="w">Verwerken → matrix; termen (archè, apeiron, logos …) → Anki</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-06" data-d="2026-12-06" aria-label="zondag 6 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>6</b><span class="dn">zondag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">meta</p><p class="l">Kant (sam. p. 71–79): Hume en scepticisme, voorafgaande organisatie, 3 vermogens, noumenon/fenomenon + notities</p><p class="w">Verwerken → argumentkaart; verschil met GMW-Kant (theoretisch vs. praktisch)</p></div></li>
+<li class="row META" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk kiezen</p><p class="w">1 werk uit de shortlist; 1 alinea: wat toont het over mens–wereld, welke auteur(s) belicht het?</p></div></li>
+<li class="row LOG" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">log</p><p class="l">Logica II: oefeningen werkcolleges</p><p class="w">Oefeningen opnieuw maken zonder oplossingen; oefentypes door elkaar</p></div></li>
+<li class="row ANT" data-t="15:30–17:00"><p class="t"><span class="s">15:30</span><span class="e">17:00</span></p><div class="c"><p class="k">ant</p><p class="l">Chronologisch overzicht + termenlijst (voorbereiding les wo 9/12)</p><p class="w">Anki: chronologie (± 50 filosofen: school + eeuw) + termen van de verwerkte lessen</p></div></li>
+</ol>
+</section>
+<section class="day wk" id="d-2026-12-07" data-d="2026-12-07" aria-label="maandag 7 december">
+<h2 class="date"><span class="lab"></span><span class="wk">week 50</span><b>7</b><span class="dn">maandag december</span><span class="sum">3 blokken · 4u</span></h2>
+<ol>
+<li class="row HK" data-t="08:45–10:15"><p class="t"><span class="s">08:45</span><span class="e">10:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I–II</p><p class="w">Ophalen 1: schema&#x27;s uit het hoofd → check; 10 eigen MC-vragen opstellen en beantwoorden</p></div></li>
+<li class="row GMW" data-t="10:30–12:00"><p class="t"><span class="s">10:30</span><span class="e">12:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Wollstonecraft (afwerken vóór intercartel) + Kant H1–3</p><p class="w">Ophalen 15&#x27; (Kant) → Wollstonecraft verder lezen</p></div></li>
+<li class="row GMW" data-t="19:30–20:30"><p class="t"><span class="s">19:30</span><span class="e">20:30</span></p><div class="c"><p class="k">gmw</p><p class="l">Les 11 (intercartel Wollstonecraft)</p><p class="w">Lesnotities uitwerken → tekstkaart Wollstonecraft</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-08" data-d="2026-12-08" aria-label="dinsdag 8 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>8</b><span class="dn">dinsdag december</span><span class="sum">3 blokken · 4u</span></h2>
+<ol>
+<li class="row META" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">meta</p><p class="l">Descartes + Kant</p><p class="w">Ophalen 1: argumentkaarten uit het hoofd → check; vragenlijsten Descartes/Kant (Ufora; anders zelf 3 vragen opstellen) luidop</p></div></li>
+<li class="row HK" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III 1.1–1.3: herstellingskritiek (Lachmann), oorsprongs-, ontleningskritiek (p. 117–134)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; termen (dittografie, metathese …) → Anki</p></div></li>
+<li class="row ANT" data-t="20:00–21:00"><p class="t"><span class="s">20:00</span><span class="e">21:00</span></p><div class="c"><p class="k">ant</p><p class="l">Augustinus, Confessiones V (reader) + Kenny H2: Augustinus (voorbereiding wo 9/12)</p><p class="w">Lezen + kernpunten</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-09" data-d="2026-12-09" aria-label="woensdag 9 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>9</b><span class="dn">woensdag december</span><span class="sum">2 blokken · 3u</span></h2>
+<ol>
+<li class="row GMW" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes, Leviathan: Inleiding, H1–5, 9</p><p class="w">Verwerken → tekstkaart (zintuig → verbeelding → taal → rede → wetenschap)</p></div></li>
+<li class="row ANT" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">ant</p><p class="l">Les 3: van de Eleaten tot de atomisten + Kenny H1 (Parmenides t.e.m. Democritus)</p><p class="w">Ophalen 10&#x27; (Ioniërs) → Verwerken → matrix; termen → Anki</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-10" data-d="2026-12-10" aria-label="donderdag 10 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>10</b><span class="dn">donderdag december</span><span class="sum">3 blokken · 4u</span></h2>
+<ol>
+<li class="row SPL" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">spl</p><p class="l">H1 (1): emancipatie van de politiek (Machiavelli, More), reformatie (Luther, Calvijn) (p. 28–43)</p><p class="w">Ophalen 10&#x27; (Inleiding) → Verwerken → fiches; ind. vragen K1, K2, K4, V1 in kernpunten</p></div></li>
+<li class="row ANT" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">ant</p><p class="l">Les 9/12 (Augustinus; chronologie en termen)</p><p class="w">Lesnotities uitwerken; matrix + Anki aanvullen</p></div></li>
+<li class="row LOG" data-t="20:00–21:00"><p class="t"><span class="s">20:00</span><span class="e">21:00</span></p><div class="c"><p class="k">log</p><p class="l">Logica II</p><p class="w">Oefenreeks 2 (gemengd, zonder oplossingen); fouten analyseren</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-11" data-d="2026-12-11" aria-label="vrijdag 11 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>11</b><span class="dn">vrijdag december</span><span class="sum">2 blokken · 2u45</span></h2>
+<ol>
+<li class="row HK" data-t="08:15–09:45"><p class="t"><span class="s">08:15</span><span class="e">09:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III 1.4–1.7: interpretatie-, gezags-, bevoegdheids-, rechtzinnigheidskritiek (p. 134–144)</p><p class="w">Ophalen 10&#x27; (1.1–1.3) → Verwerken (+ 2 MC-vragen)</p></div></li>
+<li class="row ETH" data-t="09:55–11:10"><p class="t"><span class="s">09:55</span><span class="e">11:10</span></p><div class="c"><p class="k">eth</p><p class="l">H2 Cultuurrelativisme (boek + sam. p. 2–5)</p><p class="w">Ophalen 10&#x27; (H1) → Verwerken: 5 proposities + kritiek; argument van de culturele verschillen ontleden</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-12" data-d="2026-12-12" aria-label="zaterdag 12 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>12</b><span class="dn">zaterdag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">meta</p><p class="l">Heidegger (notities + slides)</p><p class="w">Verwerken → argumentkaart (alledaags → hermeneutisch → authenticiteit)</p></div></li>
+<li class="row GMW" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes, Leviathan H6, 10, 11, 13 (passies, macht, natuurtoestand)</p><p class="w">Ophalen 10&#x27; (H1–5, 9) → Verwerken → tekstkaart</p></div></li>
+<li class="row HK" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III H2: kritische juxtapositie, Watergate, redeneringen (p. 145–156)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; per redeneringstype een eigen voorbeeld</p></div></li>
+<li class="row LOG" data-t="15:30–17:00"><p class="t"><span class="s">15:30</span><span class="e">17:00</span></p><div class="c"><p class="k">log</p><p class="l">Logica II</p><p class="w">Oefenreeks 3: je zwakste oefentypes</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-13" data-d="2026-12-13" aria-label="zondag 13 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>13</b><span class="dn">zondag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row LOG" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">log</p><p class="l">Logica II: oefentest</p><p class="w">Toets: oefentest onder tijdsdruk zonder cursus; daarna verbeteren</p></div></li>
+<li class="row GMW" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes, Leviathan H14–21 (natuurwetten, contract, persoon, soeverein, vrijheid)</p><p class="w">Ophalen 10&#x27; (H6–13) → Verwerken → tekstkaart</p></div></li>
+<li class="row SPL" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">spl</p><p class="l">H1 (2): dispuut van Valladolid, glorieuze revolutie (Levellers, Hobbes) (p. 44–59)</p><p class="w">Ophalen 10&#x27; (H1 deel 1) → Verwerken → fiches; ind. vraag K3; link met GMW-Hobbes</p></div></li>
+<li class="row ALG" data-t="15:30–17:00"><p class="t"><span class="s">15:30</span><span class="e">17:00</span></p><div class="c"><p class="k">alg</p><p class="l">Buffer</p><p class="w">Inhalen wat niet af is; anders Anki of vrij. Weekcheck: ✓ invullen, plan bijsturen</p></div></li>
+</ol>
+</section>
+<section class="day wk exam LOG" id="d-2026-12-14" data-d="2026-12-14" aria-label="maandag 14 december">
+<h2 class="date"><span class="lab"></span><span class="wk">week 51</span><b>14</b><span class="dn">maandag december</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row LOG x" data-t="ochtend"><p class="t"><span class="e">ochtend</span></p><div class="c"><p class="k">examen</p><p class="l">Logica II: test</p></div></li>
+<li class="row META" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">meta</p><p class="l">Heidegger (2) + kerntabel 5 auteurs</p><p class="w">Verwerken; kerntabel afwerken; zelf vragen over Heidegger opstellen</p></div></li>
+<li class="row ETH" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">eth</p><p class="l">Notities les 14/12 + H4 Moraal en religie: goddelijke gebodstheorie, natuurwet (sam. p. 5–7)</p><p class="w">Ophalen 10&#x27; (H2) → lesnotities uitwerken → Verwerken H4</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-15" data-d="2026-12-15" aria-label="dinsdag 15 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>15</b><span class="dn">dinsdag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk uitwerken</p><p class="w">1 A4: welk aspect van welk systeem, 3 kernpunten, mogelijke vragen van de prof</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III H3: de feiten (p. 157–172)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; namen → Anki</p></div></li>
+<li class="row GMW" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Cavendish (Cavendish Reader)</p><p class="w">Verwerken → tekstkaart; contrast met Hobbes (en Descartes)</p></div></li>
+<li class="row SPL" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">spl</p><p class="l">H2 (1): burgerlijke samenleving (Hobbes, Locke), Verlichting (Rousseau, Kant), economisch denken (p. 60–75)</p><p class="w">Ophalen 10&#x27; (H1) → Verwerken → fiches; ind. vragen K5, K6, V5, V6, V8</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-16" data-d="2026-12-16" aria-label="woensdag 16 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>16</b><span class="dn">woensdag december</span><span class="sum">3 blokken · 4u30</span></h2>
+<ol>
+<li class="row ANT" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">ant</p><p class="l">Les 4: sofisten en Socrates + Gorgias&#x27; Helena + Kenny H1 (sofisten)</p><p class="w">Ophalen 10&#x27; (les 3) → Verwerken → matrix; termen → Anki</p></div></li>
+<li class="row GMW" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">gmw</p><p class="l">Rousseau, Vertoog: Voorwoord, Deel 1, Aantekeningen XI en XV</p><p class="w">Verwerken → tekstkaart; natuurtoestand vs. Hobbes</p></div></li>
+<li class="row ANT" data-t="16:30–18:00"><p class="t"><span class="s">16:30</span><span class="e">18:00</span></p><div class="c"><p class="k">ant</p><p class="l">Voorbeeldvragen (les vandaag)</p><p class="w">Toets: voorbeeldvragen schriftelijk beantwoorden; noteer wat het examen precies vraagt</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-17" data-d="2026-12-17" aria-label="donderdag 17 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>17</b><span class="dn">donderdag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Plato + Aristoteles</p><p class="w">Ophalen 2 (mondeling): vragenlijsten luidop, opnemen, herbeluisteren → 2 verbeterpunten per vraag</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H1–2: verklaren en beschrijven; wortels van de West-Europese geschiedschrijving (p. 173–192)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; namen (Dilthey, Windelband, Hempel, Valla, Mabillon …) → Anki</p></div></li>
+<li class="row ANT" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">ant</p><p class="l">Les 5: Socrates en Plato + Plato&#x27;s Apologie + Kenny H1 (Socrates, Plato)</p><p class="w">Ophalen 10&#x27; (les 4) → Verwerken; vergelijk met je META-argumentkaart Plato</p></div></li>
+<li class="row GMW" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">gmw</p><p class="l">Rousseau, Over het sociaal contract: Voorwoord, Boek I 1–9, Boek II 1–4 en 6</p><p class="w">Ophalen 10&#x27; (Vertoog) → Verwerken → tekstkaart</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-18" data-d="2026-12-18" aria-label="vrijdag 18 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>18</b><span class="dn">vrijdag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Tekstcommentaar (fragment Plato of Aristoteles)</p><p class="w">Mondeling: 10&#x27; schriftelijk voorbereiden (kernpunten), dan 5&#x27; luidop: context · argument · bredere visie</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H3–4: Ranke, Methodenstreit, Marx, Durkheim, Weber, Elias (p. 193–216)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; namen → Anki. Open vragen mailen vóór het kerstreces</p></div></li>
+<li class="row ANT" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">ant</p><p class="l">Les 6: Plato en de Academie + Kenny H4 Epistemology (p. 145–177)</p><p class="w">Ophalen 10&#x27; (les 5) → Verwerken → matrix; termen → Anki</p></div></li>
+<li class="row SPL" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">spl</p><p class="l">H2 (2): Amerikaanse, Franse en Haïtiaanse revolutie (Paine, Robespierre, Napoleon) (p. 76–89)</p><p class="w">Ophalen 10&#x27; (H2 deel 1) → Verwerken → fiches; ind. vragen K7, V4, V7, V9, V10</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-19" data-d="2026-12-19" aria-label="zaterdag 19 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>19</b><span class="dn">zaterdag december</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row ANT" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">ant</p><p class="l">Les 7: Aristoteles en het Lyceum + Ethica Nicomachea (deugden) + Kenny H6 Metaphysics (p. 199–228)</p><p class="w">Verwerken; vergelijk met je META-argumentkaart Aristoteles</p></div></li>
+<li class="row GMW" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes · Cavendish · Rousseau · Wollstonecraft</p><p class="w">Ophalen 1: vergelijkingstabel uit het hoofd (natuurtoestand · contract · soevereiniteit · vrijheid) → check</p></div></li>
+<li class="row HK" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III</p><p class="w">Ophalen 1: blurt → check; 10 eigen MC-vragen</p></div></li>
+<li class="row ETH" data-t="15:30–17:00"><p class="t"><span class="s">15:30</span><span class="e">17:00</span></p><div class="c"><p class="k">eth</p><p class="l">H6 Het sociaal contract (boek + sam. p. 7–9)</p><p class="w">Ophalen 10&#x27; (H4) → Verwerken; link met GMW-Hobbes/Rousseau</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-20" data-d="2026-12-20" aria-label="zondag 20 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>20</b><span class="dn">zondag december</span><span class="sum">3 blokken · 4u30</span></h2>
+<ol>
+<li class="row ANT" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">ant</p><p class="l">Les 8: Epicurus en minores + Diogenes Laërtius X + Kenny H7 Soul and Mind (p. 229–256)</p><p class="w">Verwerken → matrix; termen → Anki</p></div></li>
+<li class="row ANT" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">ant</p><p class="l">Les 9: de Stoa + Epictetus&#x27; Encheiridion + Kenny H8 Ethics (p. 257–288)</p><p class="w">Verwerken → matrix; termen → Anki</p></div></li>
+<li class="row ALG" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">alg</p><p class="l">Buffer</p><p class="w">Inhalen wat niet af is; anders Anki of vrij. Weekcheck: ✓ invullen, plan bijsturen</p></div></li>
+</ol>
+</section>
+<section class="day wk" id="d-2026-12-21" data-d="2026-12-21" aria-label="maandag 21 december">
+<h2 class="date"><span class="lab"></span><span class="wk">week 52</span><b>21</b><span class="dn">maandag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Heidegger</p><p class="w">Ophalen 1: argumentkaart uit het hoofd → check; eigen vragen luidop</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H5: de Annales-school (p. 217–241)</p><p class="w">Ophalen 10&#x27; (Deel IV H1–4) → Verwerken (+ 2 MC-vragen) → schema per generatie; namen → Anki</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H3 (1): conservatisme (Burke), liberalisme (Bentham, Ricardo, Malthus), vroegsocialisme (Owen) (p. 90–107)</p><p class="w">Ophalen 10&#x27; (H1–2) → Verwerken → fiches; ind. vragen K8–K11, V2, V3, V11; Burke ↔ Wollstonecraft linken met GMW</p></div></li>
+<li class="row ETH" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">eth</p><p class="l">H7–8 Utilitarisme en het debat erover (sam. p. 9–12)</p><p class="w">Ophalen 10&#x27; (H6) → Verwerken; de 3 voorbeelden (euthanasie, marihuana, dieren) zelf doordenken</p></div></li>
+<li class="row ANT" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 1–6</p><p class="w">Ophalen 1: matrix uit het hoofd → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-22" data-d="2026-12-22" aria-label="dinsdag 22 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>22</b><span class="dn">dinsdag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Tekstcommentaar Descartes</p><p class="w">Mondeling: fragment uit de Meditaties; 10&#x27; schriftelijk voorbereiden, 5&#x27; luidop, opnemen</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H6: oude en nieuwe discussies (p. 242–261)</p><p class="w">Ophalen 10&#x27; (H5) → Verwerken (+ 2 MC-vragen) → schema</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H3 (2): Duits idealisme (Kant, Hegel), liberalisme en vroeg imperialisme (Mill, Tocqueville) (p. 108–119)</p><p class="w">Verwerken → fiches; ind. vragen K13, V12, V17; link met GMW/META-Kant</p></div></li>
+<li class="row ETH" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">eth</p><p class="l">H9–10 Kant: absolute morele regels, categorische imperatief, respect voor personen (sam. p. 12–14)</p><p class="w">Ophalen 10&#x27; (H7–8) → Verwerken; vergelijk met je GMW-tekstkaart Fundering</p></div></li>
+<li class="row ANT" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 7–11</p><p class="w">Ophalen 1: matrix uit het hoofd → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-23" data-d="2026-12-23" aria-label="woensdag 23 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>23</b><span class="dn">woensdag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk: uiteenzetting</p><p class="w">5&#x27;-uiteenzetting uitschrijven + notities (max. 1 A4) + ondersteunend materiaal</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H7: taal, gender en postmoderniteit (p. 262–286)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; namen → Anki</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H3 (3): Marx, anarchisme, eerste golf feminisme (p. 120–137)</p><p class="w">Ophalen 10&#x27; (H3 deel 1–2) → Verwerken → fiches; ind. vraag K12; link met HK-Marx en GMW-Wollstonecraft</p></div></li>
+<li class="row ETH" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">eth</p><p class="l">H12–13 Deugdethiek; een bevredigende moraaltheorie (sam. p. 14–19)</p><p class="w">Ophalen 10&#x27; (H9–10) → Verwerken; link met ANT-Aristoteles</p></div></li>
+<li class="row HK" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H5–6</p><p class="w">Ophalen 1: blurt → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-24" data-d="2026-12-24" aria-label="donderdag 24 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>24</b><span class="dn">donderdag december</span><span class="sum">3 blokken · 4u30</span></h2>
+<ol>
+<li class="row HK" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">hk</p><p class="l">Deel V: herinneren en oordelen (p. 287–314)</p><p class="w">Verwerken (+ 2 MC-vragen) → schema; namen → Anki</p></div></li>
+<li class="row SPL" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">spl</p><p class="l">H3 (4): conservatief offensief: christendemocratie, positivisme, sociaaldarwinisme (Spencer), rassentheorieën, onbehagen met de democratie (Nietzsche) (p. 138–155)</p><p class="w">Verwerken → fiches; ind. vragen K15, V16</p></div></li>
+<li class="row META" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">meta</p><p class="l">Descartes + Kant</p><p class="w">Ophalen 2 (mondeling): vragen luidop, opnemen → verbeterpunten</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-25" data-d="2026-12-25" aria-label="vrijdag 25 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>25</b><span class="dn">vrijdag december</span><span class="sum">vrij</span></h2>
+<ol>
+<li class="row free"><p class="t"></p><div class="c"><p class="l">kerstmis</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-26" data-d="2026-12-26" aria-label="zaterdag 26 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>26</b><span class="dn">zaterdag december</span><span class="sum">3 blokken · 4u30</span></h2>
+<ol>
+<li class="row SPL" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">spl</p><p class="l">H3 (5): imperialisme en kolonialisme, Latijns-Amerika, Nahdha, Meiji, China, sociaaldemocratie (Kautsky, Bernstein, Luxemburg) (p. 156–179)</p><p class="w">Verwerken → fiches; ind. vragen K14, V13, V15</p></div></li>
+<li class="row HK" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV H7 + Deel V</p><p class="w">Ophalen 1: blurt → check</p></div></li>
+<li class="row ETH" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">eth</p><p class="l">H1–2, 4, 6</p><p class="w">Ophalen 1: per theorie kernstelling + sterkste bezwaar uit het hoofd → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-27" data-d="2026-12-27" aria-label="zondag 27 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>27</b><span class="dn">zondag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Tekstcommentaar Kant</p><p class="w">Mondeling: fragment; 10&#x27; schriftelijk voorbereiden, 5&#x27; luidop, opnemen</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Casussen (1): casuslijst Ufora</p><p class="w">Fiche per casus: context · historici · bronnen · debat · wat illustreert het (eerste helft)</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H3 volledig</p><p class="w">Ophalen 1: alle ind. vragen H3 (K8–K15, V11–V17) in kernpunten uit het hoofd → check met fiches</p></div></li>
+<li class="row GMW" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant + Wollstonecraft</p><p class="w">Ophalen 2: tekstkaarten uit het hoofd → check; 1 fragment schriftelijk duiden (20&#x27;)</p></div></li>
+<li class="row ALG" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">alg</p><p class="l">Buffer</p><p class="w">Inhalen wat niet af is; anders Anki of vrij. Weekcheck: ✓ invullen, plan bijsturen</p></div></li>
+</ol>
+</section>
+<section class="day wk" id="d-2026-12-28" data-d="2026-12-28" aria-label="maandag 28 december">
+<h2 class="date"><span class="lab"></span><span class="wk">week 53</span><b>28</b><span class="dn">maandag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk</p><p class="w">Generale repetitie 1: 5&#x27; met timer, opnemen; 5 mogelijke vervolgvragen (ook over andere auteurs) + antwoord</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Casussen (2)</p><p class="w">Fiches tweede helft; koppel elke casus aan ≥ 2 delen van het boek</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H4 (1): Russische Revolutie, wilsoniaanse moment, Négritude, Mao (p. 180–205)</p><p class="w">Verwerken → fiches; periodes en keerpunten aanduiden</p></div></li>
+<li class="row ANT" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">ant</p><p class="l">Alle lessen</p><p class="w">Ophalen 2: voorbeeldvragen opnieuw, schriftelijk en zonder notities</p></div></li>
+<li class="row ETH" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">eth</p><p class="l">H7–8, 9–10, 12–13</p><p class="w">Ophalen 1: blurt → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-29" data-d="2026-12-29" aria-label="dinsdag 29 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>29</b><span class="dn">dinsdag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Tekstcommentaar Heidegger + Plato</p><p class="w">Mondeling: 2 fragmenten, telkens 10&#x27; schriftelijk voorbereiden + 5&#x27; luidop</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I–II</p><p class="w">Ophalen 2: 15 MC-vragen (eigen + voorbeeld) zonder notities → fouten naar Anki</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H4 (2): liberale herpositionering, linkse verdeeldheid (De Man), conservatieve revolutie, fascisme en nazisme (Hitler, Franco) (p. 206–235)</p><p class="w">Ophalen 10&#x27; (H4 deel 1) → Verwerken → fiches; ind. vragen H4: K1, K2, V1</p></div></li>
+<li class="row GMW" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes · Cavendish · Rousseau</p><p class="w">Ophalen 2: vergelijkingstabel uit het hoofd; 1 fragment schriftelijk duiden (20&#x27;)</p></div></li>
+<li class="row HK" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">hk</p><p class="l">Academische woordenschat + videofragmenten</p><p class="w">Oefeningen maken; per fragment 3 kernpunten</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-30" data-d="2026-12-30" aria-label="woensdag 30 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>30</b><span class="dn">woensdag december</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Synthese 5 auteurs</p><p class="w">Mondeling: vragen tussen auteurs (bv. hoe zou Kant Descartes&#x27; cirkel beoordelen?); kerntabel uit het hoofd</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III</p><p class="w">Ophalen 2: casusvraag schrijven (volzinnen, 15&#x27;) + 10 MC-vragen</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H5 (1): liberale herbronning en mensenrechten, Franse radicaliteit, nieuwlinks, tweede golf feminisme, burgerrechten (p. 236–254)</p><p class="w">Verwerken → fiches; ind. vragen H5: V2 + H3: V14 (Nietzsche ↔ dieptepsychologie)</p></div></li>
+<li class="row ANT" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">ant</p><p class="l">Kenny thematisch (H4, H6–9)</p><p class="w">Ophalen: per thema (kennis · zijn · ziel · ethiek · god) de posities naast elkaar → check</p></div></li>
+<li class="row SPL" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">spl</p><p class="l">H4</p><p class="w">Ophalen 1: blurt + ind. vragen H4 → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2026-12-31" data-d="2026-12-31" aria-label="donderdag 31 december">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>31</b><span class="dn">donderdag december</span><span class="sum">3 blokken · 4u30</span></h2>
+<ol>
+<li class="row HK" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV</p><p class="w">Ophalen 2: tijdlijn stromingen in de geschiedschrijving + namen uit het hoofd</p></div></li>
+<li class="row SPL" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">spl</p><p class="l">Inleiding–H2</p><p class="w">Ophalen 2: ind. vragen H1–H2 (K1–K7, V1–V10) in kernpunten uit het hoofd → check</p></div></li>
+<li class="row ETH" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">eth</p><p class="l">Alle hoofdstukken</p><p class="w">Toets: 2 vragen schriftelijk (casus beoordelen vanuit 2 theorieën)</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-01" data-d="2027-01-01" aria-label="vrijdag 1 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>1</b><span class="dn">vrijdag januari</span><span class="sum">vrij</span></h2>
+<ol>
+<li class="row free"><p class="t"></p><div class="c"><p class="l">nieuwjaar</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-02" data-d="2027-01-02" aria-label="zaterdag 2 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>2</b><span class="dn">zaterdag januari</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Oefen-mondeling 1</p><p class="w">Zoals op het examen: eerst schriftelijk voorbereiden, dan mondeling met iemand als examinator (vraag + fragment + kunstwerk); feedback noteren</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV–V + casussen</p><p class="w">Ophalen: casussen uit het hoofd vertellen (2&#x27; per casus)</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H1–H3</p><p class="w">Toets: 1 kennisvraag + 1 vergelijkingsvraag uitschrijven (15&#x27; elk) + 3 citaten → auteur + duiding</p></div></li>
+<li class="row HK" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">hk</p><p class="l">Denkvraag</p><p class="w">Toets: voorbeeld-denkvraag (Wuyts) schriftelijk: parafrase + 2 koppelingen</p></div></li>
+<li class="row META" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">meta</p><p class="l">Gaten uit oefen-mondeling</p><p class="w">Zwakke punten bijwerken</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-03" data-d="2027-01-03" aria-label="zondag 3 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>3</b><span class="dn">zondag januari</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row META" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk</p><p class="w">Generale repetitie 2 (timer); notities finaliseren</p></div></li>
+<li class="row HK" data-t="10:45–12:15"><p class="t"><span class="s">10:45</span><span class="e">12:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III–IV</p><p class="w">Toets: 20 MC-vragen (eigen + voorbeeld), zonder notities</p></div></li>
+<li class="row SPL" data-t="13:15–14:45"><p class="t"><span class="s">13:15</span><span class="e">14:45</span></p><div class="c"><p class="k">spl</p><p class="l">H5 (2): dekolonisatie, ontwikkeling, dialectiek van het kolonialisme (p. 255–272)</p><p class="w">Ophalen 10&#x27; (H5 deel 1) → Verwerken → fiches</p></div></li>
+<li class="row GMW" data-t="15:00–16:30"><p class="t"><span class="s">15:00</span><span class="e">16:30</span></p><div class="c"><p class="k">gmw</p><p class="l">Alle teksten</p><p class="w">Toets: 1 examenvraag schriftelijk (fragment + duiding, 30&#x27;) → verbeteren</p></div></li>
+<li class="row ALG" data-t="16:45–17:45"><p class="t"><span class="s">16:45</span><span class="e">17:45</span></p><div class="c"><p class="k">alg</p><p class="l">Buffer</p><p class="w">Inhalen wat niet af is; anders Anki of vrij. Weekcheck: ✓ invullen, plan bijsturen</p></div></li>
+</ol>
+</section>
+<section class="day wk" id="d-2027-01-04" data-d="2027-01-04" aria-label="maandag 4 januari">
+<h2 class="date"><span class="lab"></span><span class="wk">week 1</span><b>4</b><span class="dn">maandag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row META" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">meta</p><p class="l">Plato + Aristoteles</p><p class="w">Ophalen 3 (mondeling): vragenlijsten + 1 fragment</p></div></li>
+<li class="row META" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">meta</p><p class="l">Descartes</p><p class="w">Ophalen 3 (mondeling): vragen + fragment uit de Meditaties</p></div></li>
+<li class="row HK" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I–II</p><p class="w">Ophalen 3: schema&#x27;s uit het hoofd → check; namen-drill</p></div></li>
+<li class="row META" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">meta</p><p class="l">Kant + Heidegger</p><p class="w">Ophalen 3 (mondeling): vragen + fragment</p></div></li>
+<li class="row META" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk</p><p class="w">Repetitie 3 + vervolgvragen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-05" data-d="2027-01-05" aria-label="dinsdag 5 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>5</b><span class="dn">dinsdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row META" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">meta</p><p class="l">Oefen-mondeling 2</p><p class="w">Zoals op 7/1: schriftelijke voorbereiding → mondeling (3 delen), met examinator of opname</p></div></li>
+<li class="row META" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">meta</p><p class="l">Gaten uit oefen-mondeling</p><p class="w">Zwakke punten bijwerken (opname herbeluisteren)</p></div></li>
+<li class="row HK" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">hk</p><p class="l">Casussen</p><p class="w">Toets: 2 casusvragen schriftelijk (volzinnen, 15&#x27; per vraag)</p></div></li>
+<li class="row META" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">meta</p><p class="l">Synthese</p><p class="w">Mondeling: kerntabel + vragen tussen auteurs</p></div></li>
+<li class="row HK" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III–IV</p><p class="w">Ophalen 3: blurt → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-06" data-d="2027-01-06" aria-label="woensdag 6 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>6</b><span class="dn">woensdag januari</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row META" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">meta</p><p class="l">Alle auteurs (licht)</p><p class="w">Ophalen: kerntabel + per auteur 1 vraag luidop; geen nieuwe stof</p></div></li>
+<li class="row META" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">meta</p><p class="l">Kunstwerk</p><p class="w">Finale repetitie; notities en materiaal klaarleggen</p></div></li>
+<li class="row META" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">meta</p><p class="l">Tekstcommentaar</p><p class="w">1 onbekend fragment: 10&#x27; schriftelijk voorbereiden, 5&#x27; luidop. Daarna rust, vroeg slapen</p></div></li>
+<li class="row HK" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV–V</p><p class="w">Ophalen 3: namen-drill + tijdlijn</p></div></li>
+</ol>
+</section>
+<section class="day exam META" id="d-2027-01-07" data-d="2027-01-07" aria-label="donderdag 7 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>7</b><span class="dn">donderdag januari</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row META x" data-t="08:30–17:00"><p class="t"><span class="s">08:30</span><span class="e">17:00</span></p><div class="c"><p class="k">examen</p><p class="l">Metafysica: mondeling met schriftelijke voorbereiding (lok. 2.21 Blandijn; tijdslot via Ufora)</p><p class="w">Vooraf: 15&#x27; kerntabel overlopen, niets nieuws</p></div></li>
+<li class="row HK" data-t="na examen"><p class="t"><span class="e">na examen</span></p><div class="c"><p class="k">hk</p><p class="l">Herstart (licht)</p><p class="w">Anki + schema&#x27;s Deel I overlopen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-08" data-d="2027-01-08" aria-label="vrijdag 8 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>8</b><span class="dn">vrijdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row HK" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">hk</p><p class="l">Deel I</p><p class="w">Ophalen 4: schema uit het hoofd → check</p></div></li>
+<li class="row HK" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel II</p><p class="w">Ophalen 4 + toepassingsvragen hulpwetenschappen</p></div></li>
+<li class="row HK" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">hk</p><p class="l">Deel III</p><p class="w">Ophalen 4: kritiekvormen + redeneringen met eigen voorbeelden</p></div></li>
+<li class="row HK" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">hk</p><p class="l">Casussen</p><p class="w">Alle casussen luidop vertellen (2&#x27; per casus); zwakke fiches bijwerken</p></div></li>
+<li class="row SPL" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">spl</p><p class="l">H1–H3 (afwisseling)</p><p class="w">Anki + 3 vergelijkingsvragen in kernpunten</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-09" data-d="2027-01-09" aria-label="zaterdag 9 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>9</b><span class="dn">zaterdag januari</span><span class="sum">4 blokken · 6u30</span></h2>
+<ol>
+<li class="row HK" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">hk</p><p class="l">Deel IV</p><p class="w">Ophalen 4: stromingen + namen</p></div></li>
+<li class="row HK" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">hk</p><p class="l">Deel V</p><p class="w">Ophalen 4</p></div></li>
+<li class="row HK" data-t="13:00–15:00"><p class="t"><span class="s">13:00</span><span class="e">15:00</span></p><div class="c"><p class="k">hk</p><p class="l">Oefenexamen (zelfde uur als het examen)</p><p class="w">Toets: 20 MC + casusvraag + denkvraag, 2 u, zonder notities</p></div></li>
+<li class="row HK" data-t="15:15–16:45"><p class="t"><span class="s">15:15</span><span class="e">16:45</span></p><div class="c"><p class="k">hk</p><p class="l">Oefenexamen verbeteren</p><p class="w">Fouten analyseren → Anki/fiches</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-10" data-d="2027-01-10" aria-label="zondag 10 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>10</b><span class="dn">zondag januari</span><span class="sum">3 blokken · 4u30</span></h2>
+<ol>
+<li class="row HK" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">hk</p><p class="l">Zwakke punten uit het oefenexamen</p><p class="w">Gericht bijwerken</p></div></li>
+<li class="row HK" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">hk</p><p class="l">Namen + definities</p><p class="w">Anki (alle HK-kaarten) + index p. 327–330 doorlopen</p></div></li>
+<li class="row HK" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">hk</p><p class="l">Casussen + denkvraag</p><p class="w">Laatste ronde; 1 denkvraag in kernpunten. Daarna rust, vroeg slapen</p></div></li>
+</ol>
+</section>
+<section class="day wk exam HK" id="d-2027-01-11" data-d="2027-01-11" aria-label="maandag 11 januari">
+<h2 class="date"><span class="lab"></span><span class="wk">week 2</span><b>11</b><span class="dn">maandag januari</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row HK" data-t="09:00–10:30"><p class="t"><span class="s">09:00</span><span class="e">10:30</span></p><div class="c"><p class="k">hk</p><p class="l">Opwarmen</p><p class="w">Schema&#x27;s + namen overlopen; geen nieuwe stof</p></div></li>
+<li class="row HK x" data-t="13:00–17:00"><p class="t"><span class="s">13:00</span><span class="e">17:00</span></p><div class="c"><p class="k">examen</p><p class="l">Historische kritiek: schriftelijk, MC + open vragen (Aud. 5 Jeanne Wiemer, Blandijn)</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-12" data-d="2027-01-12" aria-label="dinsdag 12 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>12</b><span class="dn">dinsdag januari</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row SPL" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">spl</p><p class="l">H5 (3): de markt en de mensenrechten (Keynes, Friedman) (p. 273–285)</p><p class="w">Verwerken → fiches; ind. vraag H5: V1</p></div></li>
+<li class="row SPL" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">spl</p><p class="l">H6 (1): einde Koude Oorlog (Fukuyama), multiculturalisme, nieuw feminisme, apartheid (Biko) (p. 286–304)</p><p class="w">Verwerken → fiches; ind. vragen H6: K1, K2</p></div></li>
+<li class="row SPL" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">spl</p><p class="l">Inleiding–H2</p><p class="w">Ophalen 3: Anki-fiches H1–H2 + 2 vergelijkingsvragen uitschrijven</p></div></li>
+<li class="row GMW" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant + Wollstonecraft (afwisseling)</p><p class="w">Ophalen 3: tekstkaarten uit het hoofd</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-13" data-d="2027-01-13" aria-label="woensdag 13 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>13</b><span class="dn">woensdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row SPL" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">spl</p><p class="l">H6 (2): de islam in opstand (Al-Zawahiri, Moslimbroeders) (p. 305–319)</p><p class="w">Ophalen 10&#x27; (H6 deel 1) → Verwerken → fiches; ind. vraag H6: V1</p></div></li>
+<li class="row SPL" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">spl</p><p class="l">H6 (3): populisme, neoconservatisme en alt-right, postfeminisme (p. 320–336)</p><p class="w">Verwerken → fiches</p></div></li>
+<li class="row SPL" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">spl</p><p class="l">H3</p><p class="w">Ophalen 3: 2 kennis- + 2 vergelijkingsvragen H3 uitschrijven (10–15&#x27; elk)</p></div></li>
+<li class="row ANT" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 1–6 (afwisseling)</p><p class="w">Ophalen 3: matrix + Anki</p></div></li>
+<li class="row SPL" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">spl</p><p class="l">H5 + H6 (1)</p><p class="w">Ophalen 1: blurt + ind. vragen H5–H6 → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-14" data-d="2027-01-14" aria-label="donderdag 14 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>14</b><span class="dn">donderdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row SPL" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">spl</p><p class="l">H6 (4): vooruitgangsoptimisme, ecologie, big data + Besluit (p. 337–359)</p><p class="w">Ophalen 10&#x27; (H6 deel 2–3) → Verwerken → fiches</p></div></li>
+<li class="row SPL" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">spl</p><p class="l">H4</p><p class="w">Ophalen 3: Anki-fiches H4 + ind. vragen H4</p></div></li>
+<li class="row SPL" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">spl</p><p class="l">Tekstvraag + MC</p><p class="w">Toets: 4 citaten/fragmenten → auteur, stroming, duiding; 10 MC (Ufora-voorbeelden of zelfgemaakt)</p></div></li>
+<li class="row ETH" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">eth</p><p class="l">Alle hoofdstukken (afwisseling)</p><p class="w">Ophalen 3: per theorie kernstelling · argument · bezwaar</p></div></li>
+<li class="row ALG" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">alg</p><p class="l">Buffer</p><p class="w">Inhalen wat niet af is; anders Anki of vrij. Weekcheck: ✓ invullen, plan bijsturen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-15" data-d="2027-01-15" aria-label="vrijdag 15 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>15</b><span class="dn">vrijdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row SPL" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">spl</p><p class="l">H5</p><p class="w">Ophalen 2</p></div></li>
+<li class="row SPL" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">spl</p><p class="l">H6 + Besluit</p><p class="w">Ophalen 2: blurt → check</p></div></li>
+<li class="row SPL" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">spl</p><p class="l">Synthese</p><p class="w">Uit het hoofd: grote periodes + keerpunten (geen exacte jaartallen) en per stroming visie op staat · mens · religie · vooruitgang</p></div></li>
+<li class="row GMW" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes · Cavendish · Rousseau (afwisseling)</p><p class="w">Ophalen 3: vergelijkingstabel</p></div></li>
+<li class="row SPL" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">spl</p><p class="l">Vergelijkingsvragen</p><p class="w">Toets: 3 vergelijkingsvragen uitschrijven (15&#x27; elk) → verbeteren met fiches</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-16" data-d="2027-01-16" aria-label="zaterdag 16 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>16</b><span class="dn">zaterdag januari</span><span class="sum">5 blokken · 8u</span></h2>
+<ol>
+<li class="row SPL" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">spl</p><p class="l">Indicatieve vragen H1–H3</p><p class="w">Alle kennis- en vergelijkingsvragen in kernpunten uit het hoofd; zwakke → fiche bijwerken</p></div></li>
+<li class="row SPL" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">spl</p><p class="l">Indicatieve vragen H4–H6 + citaten</p><p class="w">Idem; daarna 10 citaten → auteur</p></div></li>
+<li class="row ANT" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 7–11 (afwisseling)</p><p class="w">Ophalen 3: matrix</p></div></li>
+<li class="row SPL" data-t="14:45–17:15"><p class="t"><span class="s">14:45</span><span class="e">17:15</span></p><div class="c"><p class="k">spl</p><p class="l">Oefenexamen (late namiddag, zoals het examen)</p><p class="w">Toets: kennisvraag + vergelijkingsvraag + tekstvraag + 20 MC, 2½ u, zonder notities</p></div></li>
+<li class="row SPL" data-t="17:30–18:30"><p class="t"><span class="s">17:30</span><span class="e">18:30</span></p><div class="c"><p class="k">spl</p><p class="l">Oefenexamen verbeteren</p><p class="w">Fouten → fiches/Anki</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-17" data-d="2027-01-17" aria-label="zondag 17 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>17</b><span class="dn">zondag januari</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row SPL" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">spl</p><p class="l">Zwakste hoofdstukken (uit het oefenexamen)</p><p class="w">Gericht bijwerken</p></div></li>
+<li class="row SPL" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">spl</p><p class="l">Inleiding–H6</p><p class="w">Laatste ronde: fiches + Anki</p></div></li>
+<li class="row SPL" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">spl</p><p class="l">Periodes + vergelijkingen</p><p class="w">Periodes en 5 vergelijkingsvragen in kernpunten; geen nieuwe stof</p></div></li>
+<li class="row ETH" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">eth</p><p class="l">Lesnotities vs. samenvatting (afwisseling)</p><p class="w">Wat uit de lessen ontbreekt in de samenvatting? Aanvullen. Daarna rust</p></div></li>
+</ol>
+</section>
+<section class="day wk exam SPL" id="d-2027-01-18" data-d="2027-01-18" aria-label="maandag 18 januari">
+<h2 class="date"><span class="lab"></span><span class="wk">week 3</span><b>18</b><span class="dn">maandag januari</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row SPL" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">spl</p><p class="l">Opwarmen</p><p class="w">Fiches + Anki overlopen; geen nieuwe stof</p></div></li>
+<li class="row SPL" data-t="11:15–12:15"><p class="t"><span class="s">11:15</span><span class="e">12:15</span></p><div class="c"><p class="k">spl</p><p class="l">Licht</p><p class="w">5 vergelijkingsvragen in kernpunten + 10 citaten → auteur; daarna eten, wandelen, rusten</p></div></li>
+<li class="row SPL x" data-t="17:30–20:30"><p class="t"><span class="s">17:30</span><span class="e">20:30</span></p><div class="c"><p class="k">examen</p><p class="l">Sociale en politieke leerstelsels: kennis-, vergelijkings- en tekstvraag + 20 MC (Aud. 6, Ledeganck)</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-19" data-d="2027-01-19" aria-label="dinsdag 19 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>19</b><span class="dn">dinsdag januari</span><span class="sum">5 blokken · 7u</span></h2>
+<ol>
+<li class="row ETH" data-t="09:30–11:00"><p class="t"><span class="s">09:30</span><span class="e">11:00</span></p><div class="c"><p class="k">eth</p><p class="l">H1–2, 4</p><p class="w">Herstart: kerntabel theorieën; dan Ophalen 4: blurt → check</p></div></li>
+<li class="row ETH" data-t="11:15–12:45"><p class="t"><span class="s">11:15</span><span class="e">12:45</span></p><div class="c"><p class="k">eth</p><p class="l">H6, 7–8</p><p class="w">Ophalen 4</p></div></li>
+<li class="row ETH" data-t="13:45–15:15"><p class="t"><span class="s">13:45</span><span class="e">15:15</span></p><div class="c"><p class="k">eth</p><p class="l">H9–10, 12–13</p><p class="w">Ophalen 4</p></div></li>
+<li class="row GMW" data-t="15:30–17:00"><p class="t"><span class="s">15:30</span><span class="e">17:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes</p><p class="w">Ophalen 4: tekstkaarten + 1 fragment duiden</p></div></li>
+<li class="row ANT" data-t="17:15–18:15"><p class="t"><span class="s">17:15</span><span class="e">18:15</span></p><div class="c"><p class="k">ant</p><p class="l">Termen + chronologie</p><p class="w">Anki-drill; chronologie uit het hoofd tekenen</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-20" data-d="2027-01-20" aria-label="woensdag 20 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>20</b><span class="dn">woensdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row GMW" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant</p><p class="w">Ophalen 4 + fragment duiden</p></div></li>
+<li class="row GMW" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Rousseau + Wollstonecraft</p><p class="w">Ophalen 4 + fragment duiden</p></div></li>
+<li class="row ETH" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">eth</p><p class="l">Toepassen</p><p class="w">Toets: 3 casussen beoordelen vanuit meerdere theorieën (schriftelijk)</p></div></li>
+<li class="row ANT" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 1–5 (presocratici → Plato)</p><p class="w">Ophalen 4: matrix + readerteksten</p></div></li>
+<li class="row GMW" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Cavendish + vergelijking</p><p class="w">Vergelijkingstabel alle auteurs uit het hoofd</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-21" data-d="2027-01-21" aria-label="donderdag 21 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>21</b><span class="dn">donderdag januari</span><span class="sum">5 blokken · 7u30</span></h2>
+<ol>
+<li class="row ETH" data-t="08:30–10:30"><p class="t"><span class="s">08:30</span><span class="e">10:30</span></p><div class="c"><p class="k">eth</p><p class="l">Oefenexamen (zelfde uur als het examen)</p><p class="w">Toets: 2 u onder tijdsdruk, zonder notities</p></div></li>
+<li class="row ETH" data-t="10:45–11:45"><p class="t"><span class="s">10:45</span><span class="e">11:45</span></p><div class="c"><p class="k">eth</p><p class="l">Oefenexamen verbeteren</p><p class="w">Fouten → bijwerken</p></div></li>
+<li class="row ANT" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 6–9 (Plato → Stoa)</p><p class="w">Ophalen 4</p></div></li>
+<li class="row ANT" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 10–11 + Kenny thematisch</p><p class="w">Ophalen 4</p></div></li>
+<li class="row GMW" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Oefenvraag</p><p class="w">Toets: fragment + duiding schriftelijk (45&#x27;)</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-22" data-d="2027-01-22" aria-label="vrijdag 22 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>22</b><span class="dn">vrijdag januari</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row ETH" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">eth</p><p class="l">Zwakke punten</p><p class="w">Gericht bijwerken</p></div></li>
+<li class="row ETH" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">eth</p><p class="l">Alle theorieën</p><p class="w">Kerntabel uit het hoofd; geen nieuwe stof</p></div></li>
+<li class="row ANT" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">ant</p><p class="l">Voorbeeldvragen (afwisseling)</p><p class="w">Toets: schriftelijk, zonder notities</p></div></li>
+<li class="row ETH" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">eth</p><p class="l">Laatste ronde</p><p class="w">Anki + argumenten overlopen. Daarna rust, vroeg slapen</p></div></li>
+</ol>
+</section>
+<section class="day exam ETH" id="d-2027-01-23" data-d="2027-01-23" aria-label="zaterdag 23 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>23</b><span class="dn">zaterdag januari</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row ETH x" data-t="08:30–12:30"><p class="t"><span class="s">08:30</span><span class="e">12:30</span></p><div class="c"><p class="k">examen</p><p class="l">Ethiek: systematiek: schriftelijk (Aud. A0.08, Mercator A)</p><p class="w">Vooraf: 10&#x27; kerntabel bij het ontbijt</p></div></li>
+<li class="row GMW" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Herstart: Hobbes + Cavendish</p><p class="w">Tekstkaarten overlopen; 1 fragment duiden</p></div></li>
+<li class="row GMW" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Rousseau + Kant + Wollstonecraft</p><p class="w">Ophalen: tekstkaarten uit het hoofd → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-24" data-d="2027-01-24" aria-label="zondag 24 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>24</b><span class="dn">zondag januari</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row GMW" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Hobbes</p><p class="w">Laatste ronde: tekstkaart + fragmenten</p></div></li>
+<li class="row GMW" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">gmw</p><p class="l">Cavendish + Rousseau</p><p class="w">Laatste ronde</p></div></li>
+<li class="row GMW" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">gmw</p><p class="l">Kant</p><p class="w">Laatste ronde</p></div></li>
+<li class="row GMW" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">gmw</p><p class="l">Wollstonecraft + vergelijkingstabel</p><p class="w">Laatste ronde; geen nieuwe stof. Daarna rust, vroeg slapen</p></div></li>
+</ol>
+</section>
+<section class="day wk exam GMW" id="d-2027-01-25" data-d="2027-01-25" aria-label="maandag 25 januari">
+<h2 class="date"><span class="lab"></span><span class="wk">week 4</span><b>25</b><span class="dn">maandag januari</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row GMW x" data-t="08:30–12:30"><p class="t"><span class="s">08:30</span><span class="e">12:30</span></p><div class="c"><p class="k">examen</p><p class="l">Geschiedenis van de moderne wijsbegeerte: schriftelijk, open vragen (Aud. A0.08, Mercator A)</p><p class="w">Vooraf: 10&#x27; vergelijkingstabel bij het ontbijt</p></div></li>
+<li class="row ANT" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">ant</p><p class="l">Herstart: termen + chronologie</p><p class="w">Anki-drill</p></div></li>
+<li class="row ANT" data-t="16:15–17:45"><p class="t"><span class="s">16:15</span><span class="e">17:45</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 1–5 + reader</p><p class="w">Ophalen: matrix + readerteksten uit het hoofd → check</p></div></li>
+</ol>
+</section>
+<section class="day" id="d-2027-01-26" data-d="2027-01-26" aria-label="dinsdag 26 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>26</b><span class="dn">dinsdag januari</span><span class="sum">4 blokken · 6u</span></h2>
+<ol>
+<li class="row ANT" data-t="08:30–10:00"><p class="t"><span class="s">08:30</span><span class="e">10:00</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 6–9 + reader</p><p class="w">Laatste ronde: matrix + readerteksten</p></div></li>
+<li class="row ANT" data-t="10:15–11:45"><p class="t"><span class="s">10:15</span><span class="e">11:45</span></p><div class="c"><p class="k">ant</p><p class="l">Lessen 10–11 + Kenny-thema&#x27;s</p><p class="w">Laatste ronde</p></div></li>
+<li class="row ANT" data-t="12:45–14:15"><p class="t"><span class="s">12:45</span><span class="e">14:15</span></p><div class="c"><p class="k">ant</p><p class="l">Voorbeeldvragen</p><p class="w">Toets: 2 vragen schriftelijk (25&#x27; per vraag)</p></div></li>
+<li class="row ANT" data-t="14:30–16:00"><p class="t"><span class="s">14:30</span><span class="e">16:00</span></p><div class="c"><p class="k">ant</p><p class="l">Termen + chronologie</p><p class="w">Anki-drill; geen nieuwe stof. Daarna rust, vroeg slapen</p></div></li>
+</ol>
+</section>
+<section class="day exam ANT" id="d-2027-01-27" data-d="2027-01-27" aria-label="woensdag 27 januari">
+<h2 class="date"><span class="lab"></span><span class="wk"></span><b>27</b><span class="dn">woensdag januari</span><span class="sum">examen</span></h2>
+<ol>
+<li class="row ANT x" data-t="08:30–12:30"><p class="t"><span class="s">08:30</span><span class="e">12:30</span></p><div class="c"><p class="k">examen</p><p class="l">Geschiedenis van de antieke wijsbegeerte: schriftelijk, open vragen (Aud. 3 Suzanne Lilar, Blandijn)</p><p class="w">Laatste examen</p></div></li>
+</ol>
+</section>
+<section class="end" aria-labelledby="examens">
+<h2 id="examens">examens</h2>
+<section class="xday" data-d="2026-12-14" data-code="LOG" data-name="logica II" data-label="maandag 14 december">
+<h3 class="date"><b>14</b><span class="dn">maandag december</span></h3>
+<ol><li class="row LOG"><p class="t"><span class="e">ochtend</span></p><div class="c"><p class="k">log</p><p class="l">logica II</p><p class="w">test</p></div></li></ol>
+</section>
+<section class="xday" data-d="2027-01-07" data-code="META" data-name="metafysica" data-label="donderdag 7 januari">
+<h3 class="date"><b>7</b><span class="dn">donderdag januari</span></h3>
+<ol><li class="row META"><p class="t"><span class="s">08:30</span><span class="e">17:00</span></p><div class="c"><p class="k">meta</p><p class="l">metafysica</p><p class="w">mondeling, lokaal 2.21 blandijn</p></div></li></ol>
+</section>
+<section class="xday" data-d="2027-01-11" data-code="HK" data-name="historische kritiek" data-label="maandag 11 januari">
+<h3 class="date"><b>11</b><span class="dn">maandag januari</span></h3>
+<ol><li class="row HK"><p class="t"><span class="s">13:00</span><span class="e">17:00</span></p><div class="c"><p class="k">hk</p><p class="l">historische kritiek</p><p class="w">aud. 5 jeanne wiemer, blandijn</p></div></li></ol>
+</section>
+<section class="xday" data-d="2027-01-18" data-code="SPL" data-name="sociale en politieke leerstelsels" data-label="maandag 18 januari">
+<h3 class="date"><b>18</b><span class="dn">maandag januari</span></h3>
+<ol><li class="row SPL"><p class="t"><span class="s">17:30</span><span class="e">20:30</span></p><div class="c"><p class="k">spl</p><p class="l">sociale en politieke leerstelsels</p><p class="w">aud. 6, ledeganck</p></div></li></ol>
+</section>
+<section class="xday" data-d="2027-01-23" data-code="ETH" data-name="ethiek" data-label="zaterdag 23 januari">
+<h3 class="date"><b>23</b><span class="dn">zaterdag januari</span></h3>
+<ol><li class="row ETH"><p class="t"><span class="s">08:30</span><span class="e">12:30</span></p><div class="c"><p class="k">eth</p><p class="l">ethiek</p><p class="w">aud. a0.08, mercator a</p></div></li></ol>
+</section>
+<section class="xday" data-d="2027-01-25" data-code="GMW" data-name="moderne wijsbegeerte" data-label="maandag 25 januari">
+<h3 class="date"><b>25</b><span class="dn">maandag januari</span></h3>
+<ol><li class="row GMW"><p class="t"><span class="s">08:30</span><span class="e">12:30</span></p><div class="c"><p class="k">gmw</p><p class="l">moderne wijsbegeerte</p><p class="w">aud. a0.08, mercator a</p></div></li></ol>
+</section>
+<section class="xday" data-d="2027-01-27" data-code="ANT" data-name="antieke wijsbegeerte" data-label="woensdag 27 januari">
+<h3 class="date"><b>27</b><span class="dn">woensdag januari</span></h3>
+<ol><li class="row ANT"><p class="t"><span class="s">08:30</span><span class="e">12:30</span></p><div class="c"><p class="k">ant</p><p class="l">antieke wijsbegeerte</p><p class="w">aud. 3 suzanne lilar, blandijn</p></div></li></ol>
+</section>
+</section>
+<section class="end method" aria-labelledby="werkwijze">
+<h2 id="werkwijze">werkwijze</h2>
+<dl>
+<dt>verwerken</dt><dd>Kopjes en vragen eerst zelf proberen, dan lezen in samenhangende stukken. Boek dicht: schema of kaart uit het hoofd, checken, aanvullen. Begrippen en namen naar Anki.</dd>
+<dt>ophalen n</dt><dd>De n-de herhaling, altijd boek dicht: tien minuten alles opschrijven wat je weet of het schema reconstrueren, vergelijken, gaten bijwerken. ‘Ophalen 10&#x27;’ vooraan een blok herhaalt kort het vorige stuk.</dd>
+<dt>toets</dt><dd>In examenvorm, zonder notities, met tijdslimiet; daarna verbeteren. HK: MC en volzinnen. SPL: kennis-, vergelijkings- en tekstvraag en MC. ETH, GMW, ANT: uitgeschreven antwoorden.</dd>
+<dt>mc-vragen</dt><dd>HK: bij elk verwerkt stuk twee MC-vragen met plausibele afleiders, voor de toetsblokken.</dd>
+<dt>ind. vragen</dt><dd>SPL: na elk stuk de bijhorende indicatieve vragen in kernpunten (K kennis, V vergelijking); een week later opnieuw, in januari uitgeschreven.</dd>
+<dt>mondeling</dt><dd>Eerst kort schriftelijk voorbereiden, dan luidop met timer. Opnemen, herbeluisteren, twee verbeterpunten.</dd>
+<dt>kaarten</dt><dd>Argumentkaart (META): perspectief, operatie, metafysisch beeld, deugd. Tekstkaart (GMW): these, kernbegrippen met vindplaats, argumentstappen. Fiche (SPL): visie op staat, mens, religie, vooruitgang. Matrix (ANT): filosoof tegenover kennis, zijn, ziel, ethiek, god. Schema (HK): structuur, geen samenvatting.</dd>
+<dt>laatste ronde</dt><dd>De dag vóór een examen: alleen uit het hoofd overlopen, geen nieuwe stof, vroeg slapen. Herstart: een korte, lichte sessie na een examen.</dd>
+<dt>buffer</dt><dd>Inhalen wat niet af is; anders Anki of vrij.</dd>
+<dt>elke dag</dt><dd>Anki vóór het eerste blok. Een kwartier pauze tussen blokken. Een half uur bewegen. Zeven tot negen uur slaap op vaste uren.</dd>
+</dl>
+</section>
 </main>
-<script type="module" src="reading.js?v=20261101u"></script>
+<footer class="wrap">kleuren: sanzo wada, combinaties 333 en 295</footer>
+<script>
+(() => {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const q = new URLSearchParams(location.search).get('dag');
+  const today = /^\d{4}-\d\d-\d\d$/.test(q || '') ? q : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  const span = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+
+  const soon = document.getElementById('binnenkort');
+  document.querySelectorAll('.xday').forEach(x => {
+    x.classList.toggle('past', x.dataset.d < today);
+    const n = span(today, x.dataset.d);
+    if (n < 1 || n > 7) return;
+    const li = document.createElement('li');
+    li.className = x.dataset.code;
+    li.textContent = `${x.dataset.name}, ${x.dataset.label}, ${n === 1 ? 'morgen' : `over ${n} dagen`}`;
+    soon.querySelector('ol').append(li);
+    soon.hidden = false;
+  });
+
+  const days = [...document.querySelectorAll('main .day')];
+  const cur = days.find(s => s.dataset.d >= today) || days[days.length - 1];
+  cur.querySelector('.lab').textContent = cur.dataset.d === today ? 'vandaag' : 'eerstvolgende dag';
+  document.getElementById('vandaag').append(cur);
+  cur.classList.add('today');
+
+  const past = days.filter(s => s.dataset.d < cur.dataset.d);
+  const firstShown = () => {
+    days.forEach(s => s.classList.remove('first'));
+    const f = days.find(s => s !== cur && !s.hidden);
+    if (f) f.classList.add('first');
+  };
+  past.forEach(s => { s.hidden = true; });
+  firstShown();
+  const more = document.getElementById('voorbij');
+  if (past.length) {
+    more.hidden = false;
+    more.addEventListener('click', () => {
+      const show = past[0].hidden;
+      past.forEach(s => { s.hidden = !show; });
+      more.textContent = show ? 'eerdere dagen verbergen' : 'eerdere dagen';
+      firstShown();
+    });
+  }
+
+  const mark = () => {
+    const t = new Date(), m = t.getHours() * 60 + t.getMinutes();
+    cur.querySelectorAll('.row[data-t]').forEach(r => {
+      const x = /^(\d\d):(\d\d)–(\d\d):(\d\d)$/.exec(r.dataset.t);
+      r.classList.toggle('now', cur.dataset.d === today && !q && !!x && m >= x[1] * 60 + +x[2] && m < x[3] * 60 + +x[4]);
+    });
+  };
+  mark();
+  setInterval(mark, 60000);
+})();
+</script>
 </body>
 </html>
