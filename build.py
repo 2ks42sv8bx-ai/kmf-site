@@ -264,7 +264,7 @@ w('<!doctype html>\n<html lang="nl">\n<head>\n<meta charset="utf-8">\n'
 
 w('<header class="band">\n<div class="wrap">\n<div class="head"><h1>studieplanning</h1><p class="meta">'
   '<button type="button" id="voorbij" hidden>eerdere dagen</button>'
-  f'<span>{first.day} {MONTHS[first.month - 1]} {first.year} tot {last.day} {MONTHS[last.month - 1]} {last.year}</span></p></div>\n'
+  '</p></div>\n'
   '<section class="soon" id="binnenkort" aria-labelledby="bk" hidden><h2 id="bk">binnenkort</h2><ol></ol></section>\n'
   '<div id="vandaag"></div>\n</div>\n</header>\n<main class="wrap">\n')
 
@@ -312,10 +312,7 @@ for iso, code, name, time, place in EXAMS:
       f'<p class="l">{esc(name)}</p><p class="w">{esc(place)}</p></div></li></ol>\n</section>\n')
 w('</section>\n')
 
-w('<section class="end method" aria-labelledby="werkwijze">\n<h2 id="werkwijze">werkwijze</h2>\n<dl>\n')
-for k, v in METHOD:
-    w(f'<dt>{esc(k)}</dt><dd>{esc(v)}</dd>\n')
-w('</dl>\n</section>\n</main>\n')
+w('</main>\n')
 w(f'<script>{JS}</script>\n</body>\n</html>\n')
 
 page = "".join(out)
